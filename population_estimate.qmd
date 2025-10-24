@@ -1,22 +1,7 @@
 ---
 title: "将来人口の推計"
 author: "野村友和"
-figureTitle: "図"
-figPrefix: "図"
-tableTitle: "表"
-tblPrefix: "表"
-format: beamer
 fontsize: 8pt
-header-includes: |
-  \usetheme{metropolis}
-  \usepackage{zxjatype}
-  \usepackage[ipa]{zxjafont}
-  \setlength{\parskip}{1.5em}
-  \setlength{\parsep}{0.5em}
-  \renewcommand{\textbf}[1]{\alert{#1}}
-  \usepackage{hyperref}
-  \hypersetup{colorlinks,linkcolor=blue,urlcolor=blue,citecolor=blue}
-  \renewcommand{\href}[2]{\textcolor{blue}{\underline{#2}}}
 ---
 
 ```{r}
@@ -53,7 +38,7 @@ showtext_auto()
 ```{r}
 
 # e-statのappIDを設定
-appID = ""
+appID =""
 
 census_2015 <- estat_getStatsData(
   appId= appID,

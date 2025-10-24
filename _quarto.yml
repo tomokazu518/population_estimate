@@ -1,0 +1,35 @@
+project:
+  type: default
+
+format:
+  beamer:
+    pdf-engine: xelatex
+    pdf-engine-opts:
+      - -shell-escape
+    keep-tex: true
+    include-in-header:
+      text: |
+        \usetheme{metropolis}
+        \usepackage{shellesc} 
+        \usepackage{zxjatype}
+        \usepackage[ipaex]{zxjafont}
+        \renewcommand{\baselinestretch}{1.3}
+        \setbeamerfont{footnote}{size=\tiny}
+        \usepackage{tikz}
+        \usepackage{gnuplottex}
+        \usepackage{gnuplot-lua-tikz}
+        \usetikzlibrary{positioning, intersections, calc, arrows.meta}
+fontsize: 10pt
+crossref:
+  fig-title: "図"
+  fig-prefix: "図"
+  tbl-title: "表"
+  tbl-prefix: "表"
+  eq-title: ""
+  eq-prefix: ""
+
+variables:
+  colorlinks: true
+  linkcolor: blue
+  urlcolor: blue
+  citecolor: blue
