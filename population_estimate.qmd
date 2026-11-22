@@ -408,222 +408,35 @@ df$女_2035[1] <- round(
 ## 参考1：出生数および合計特殊出生率の長期時系列
 
 ```{r}
+#| echo: false
+#| message: false
+#| warning: false
 #| fig-cap: "出生数および合計特殊出生率の長期時系列"
 #| fig-width: 16
 #| fig-height: 9
+source("https://raw.githubusercontent.com/tomokazu518/jpn_stat/main/birth.R")
+```
 
-scientific_notation <- function(x) {
-  x <- format(x, scientific = TRUE)
-  x <- gsub("^(.*)e", "'\\1'e", x)
-  x <- gsub("e", "%*%10^", x)
-  x <- gsub("\\+", "", x)
-  parse(text = x)
-}
-
-# e-Statからデータ取得
-estat_vital <- estat_getStatsData(
-  appId = appID,
-  statsDataId = "0003411595", # 人口動態調査・人口動態統計・確定数・出生・4−1・上巻
-  cdCat01 = c("00100", "00150")
-) |>
-  mutate(
-    year = as.numeric(time_code) / 1000000,
-    name = `出生数・出生率・出生性比`
-  ) |>
-  select(year, name, value) |>
-  pivot_wider(names_from = name)
-
-# グラフ作成
-birth <- estat_vital |>
-  ggplot(
-    aes(
-      x = year,
-      y = `出生数_総数`
-    )
-  ) +
-  geom_bar(
-    stat = "identity",
-    color = "gray",
-    fill = "lightgray"
-  ) +
-  scale_y_continuous(
-    labels = scientific_notation,
-    limits = c(0, 3500000)
-  ) +
-  geom_text(
-    aes(
-      label = paste(
-        format(`出生数_総数`, big.mark = ","),
-        "\n (", year, ")",
-        sep = ""
-      )
-    ),
-    nudge_y = 50000,
-    color = "red",
-    size = 4,
-    data = subset(estat_vital, year %in% c(1949, 1966, 1989, 2005, 2023))
-  ) +
-  labs(
-    x = "",
-    y = "出生数"
-  )
-
-tfr <- estat_vital |>
-  ggplot(
-    aes(
-      x = year,
-      y = `合計特殊出生率`
-    )
-  ) +
-  geom_line(color = "gray") +
-  geom_point(
-    size = 1,
-    color = "blue"
-  ) +
-  ylim(0.5, 5) +
-  geom_text(
-    aes(
-      label = paste(`合計特殊出生率`, "\n (", year, ")", sep = "")
-    ),
-    nudge_y = -0.4,
-    color = "red",
-    size = 4,
-    data = subset(estat_vital, year %in% c(1947, 1966, 1989, 2005, 2023))
-  ) +
-  labs(
-    x = "年",
-    y = "合計特殊出生率"
-  )
-
-# patchworkパッケージを使ったプロット
-birth + tfr + plot_layout(ncol = 1)
-
+```{r}
+#| eval: false
+#| code: !expr readLines("https://raw.githubusercontent.com/tomokazu518/jpn_stat/main/birth.R")
 ```
 
 ## 参考2：人口ピラミッドの長期変化
 
 国立社会保障・人口問題研究所による推計
+
 ```{r}
+#| echo: false
+#| message: false
+#| warning: false
 #| fig-cap: "人口ピラミッドの長期変化"
 #| fig-width: 16
 #| fig-height: 9
+source("https://raw.githubusercontent.com/tomokazu518/jpn_stat/main/population_pyramids.R")
+```
 
-# 人口ピラミッドのバックデータ
-# https://www.ipss.go.jp/site-ad/TopPageData/PopPyramid2023_J.html
-# 既定のダウンロードは 403 になる
-hdr <- c(
-  "User-Agent" = "Mozilla/5.0",
-  "Referer" = "https://www.ipss.go.jp/site-ad/TopPageData/PopPyramid2023_J.html"
-)
-
-download.file(
-  "https://www.ipss.go.jp/site-ad/TopPageData/pyramidDataPP2023J_n.xlsx",
-  destfile = "pyramid_census.xlsx",
-  mode = "wb",
-  headers = hdr
-)
-download.file(
-  "https://www.ipss.go.jp/pp-zenkoku/j/zenkoku2023/db_zenkoku2023/s_tables/1-9.xlsx",
-  destfile = "pyramid_proj.xlsx",
-  mode = "wb",
-  headers = hdr
-)
-
-# 国勢調査（1960–2020年）。0歳から105歳以上
-age <- c("total", 0:105)
-
-Male <- read_excel(
-  "pyramid_census.xlsx",
-  sheet = "M",
-  range = "B3:N110",
-  col_names = TRUE
-)
-
-Female <- read_excel(
-  "pyramid_census.xlsx",
-  sheet = "F",
-  range = "B3:N110",
-  col_names = TRUE
-)
-
-Male <- cbind(age, Male) |>
-  pivot_longer(-age, names_to = "year") |>
-  filter(age != "total") |>
-  mutate(
-    gender = "M",
-    age = as.numeric(age),
-    year = as.numeric(year),
-    value = -value
-  )
-
-Female <- cbind(age, Female) |>
-  pivot_longer(-age, names_to = "year") |>
-  filter(age != "total") |>
-  mutate(
-    gender = "F",
-    age = as.numeric(age),
-    year = as.numeric(year)
-  )
-
-# 将来推計（出生中位・死亡中位）。表1-9(1) が2020年で、各歳は左右に分かれている
-proj <- map_dfr(c(2040, 2070), function(year) {
-  sheet <- paste0("表1-9(", year - 2019, ")")
-  left <- read_excel(
-    "pyramid_proj.xlsx",
-    sheet = sheet,
-    range = "A5:D59",
-    col_names = c("age", "total", "M", "F"),
-    col_types = c("text", "numeric", "numeric", "numeric")
-  )
-  right <- read_excel(
-    "pyramid_proj.xlsx",
-    sheet = sheet,
-    range = "F5:I55",
-    col_names = c("age", "total", "M", "F"),
-    col_types = c("text", "numeric", "numeric", "numeric")
-  )
-  bind_rows(left, right) |>
-    mutate(age = as.numeric(str_remove(age, "\\+"))) |>
-    select(age, M, F) |>
-    pivot_longer(c(M, F), names_to = "gender", values_to = "value") |>
-    mutate(
-      year = year,
-      value = if_else(gender == "M", -value, value)
-    )
-})
-
-population <- bind_rows(Male, Female, proj)
-
-# 人口ピラミッドを作成する年を指定
-years <- c(1965, 1980, 1995, 2010, 2040, 2070)
-
-
-# 人口ピラミッドの描画
-for (i in years) {
-  fig <- population |>
-    filter(year == i) |>
-    ggplot(aes(x = age, y = value, fill = gender)) +
-    geom_bar(stat = "identity", color = "black", linewidth = 0.1) +
-    scale_x_continuous(n.breaks = 10) +
-    scale_y_continuous(
-      limits = c(-1250, 1250),
-      breaks = seq(-1000, 1000, 500),
-      labels = abs(seq(-1000, 1000, 500))
-    ) +
-    scale_fill_hue(
-      name = "",
-      labels = c("F" = "女", "M" = "男")
-    ) +
-    labs(title = i, y = "", x = "") +
-    coord_flip() +
-    theme(legend.position = "none")
-
-  if (i == years[1]) {
-    g <- fig
-  } else {
-    g <- g + fig
-  }
-}
-
-plot(g)
+```{r}
+#| eval: false
+#| code: !expr readLines("https://raw.githubusercontent.com/tomokazu518/jpn_stat/main/population_pyramids.R")
 ```
