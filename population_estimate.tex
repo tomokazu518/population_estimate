@@ -82,6 +82,7 @@
 
 
 \usepackage{longtable,booktabs,array}
+\newcounter{none} % for unnumbered tables
 \usepackage{calc} % for calculating minipage widths
 \usepackage{caption}
 % Make caption package work with longtable
@@ -180,6 +181,10 @@
 \usepackage{bookmark}
 \IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
 \urlstyle{same}
+% fallback for those not using the hyperref driver hyperxmp:
+\makeatletter
+\@ifundefined{xmpquote}{\newcommand{\xmpquote}[1]{#1}}{}
+\makeatother
 \hypersetup{
   pdftitle={将来人口の推計},
   pdfauthor={野村友和},
@@ -191,7 +196,7 @@
   pdfcreator={LaTeX via pandoc}}
 
 
-\title{将来人口の推計}
+\title{\texorpdfstring{将来人口の推計}{将来人口の推計}}
 \author{野村友和}
 \date{}
 
@@ -200,14 +205,14 @@
 
 
 \begin{frame}{はじめに}
-\phantomsection\label{ux306fux3058ux3081ux306b}
+\protect\phantomsection\label{ux306fux3058ux3081ux306b}
 内容と目標
 
 \begin{itemize}
 \tightlist
 \item
-  2015年と2020年の国勢調査および2020年の人口動態調査の結果を利用して，コーホーと変化率法により2025年以降の人口を推定する。\\
-  →人口の変化率や出生率が変わらないとすれば2025年以降の人口がどのようになるかをシミュレーションする。
+  2020年と2025年の国勢調査および2025年の人口動態調査の結果を利用して，コーホーと変化率法により2030年以降の人口を推定する。\\
+  →人口の変化率や出生率が変わらないとすれば2030年以降の人口がどのようになるかをシミュレーションする。
 \item
   国勢調査など政府統計の入手方法を理解し，ExcelやRの使い方に慣れる。
 \item
@@ -226,85 +231,94 @@
 \end{frame}
 
 \begin{frame}{データの入手}
-\phantomsection\label{ux30c7ux30fcux30bfux306eux5165ux624b}
+\protect\phantomsection\label{ux30c7ux30fcux30bfux306eux5165ux624b}
 必要なデータは
 
 \begin{enumerate}
 \tightlist
 \item
-  2015年の，男女別・年齢（5歳階級）別人口
-\item
   2020年の，男女別・年齢（5歳階級）別人口
 \item
-  2020年の，母親の年齢（5歳階級）別出生数
+  2025年の，男女別・年齢（5歳階級）別人口
+\item
+  2025年の，母親の年齢（5歳階級）別出生数
 \end{enumerate}
 
-それぞれ，e-Statから入手することができる。
+それぞれ，e-Statから入手することができる。2020年の人口は，2025年と同じ方法で不詳を補完した遡及集計を使う。補完後も年齢「不詳」がわずかに残るので，ここでの年齢階級の合計は公表されている総人口より少し少ない。
 
 \begin{enumerate}
 \tightlist
 \item
-  令和2年国勢調査＞参考表：不詳補完結果＞平成27年国勢調査に関する不詳補完結果（遡及集計）＞表番号1-2　男女，年齢（5歳階級及び3区分），国籍総数か日本人別人口，平均年齢，年齢中位数及び人口構成比［年齢別］－全国，都道府県，21大都市，特別区，人口50万以上の市
-  (APIの場合は表1-2-1)\\
-  \href{https://www.e-stat.go.jp/stat-search/files?page=1&layout=datalist&toukei=00200521&tstat=000001136464&cycle=0&tclass1=000001154387&tclass2=000001159627&tclass3val=0&metadata=1&data=1}{→e-stat}
+  令和7年国勢調査＞参考表：不詳補完値＞令和2年国勢調査に関する不詳補完値（遡及集計）＞人口等基本集計＞表番号2-3　男女，年齢（5歳階級及び3区分），国籍総数か日本人別人口，平均年齢，年齢中位数及び人口構成比［年齢別］－全国，都道府県，21大都市，特別区，人口50万以上の市
+  (APIの場合は表2-3-1)\\
+  \href{https://www.e-stat.go.jp/stat-search/files?page=1&layout=datalist&toukei=00200521&tstat=000001230925&cycle=0&tclass1=000001230928&tclass2=000001230929&tclass3=000001230930&tclass4val=0&metadata=1&data=1}{→e-stat}
 \item
-  令和2年国勢調査＞参考表：不詳補完結果＞令和２年国勢調査に関する不詳補完結果＞表番号1-2　男女，年齢（5歳階級及び3区分），国籍総数か日本人別人口，平均年齢，年齢中位数及び人口構成比［年齢別］－全国，都道府県，21大都市，特別区，人口50万以上の市
-  (APIの場合は表1-2-1)\\
-  \href{https://www.e-stat.go.jp/stat-search/files?page=1&layout=datalist&toukei=00200521&tstat=000001136464&cycle=0&tclass1=000001154387&tclass2=000001159626&tclass3val=0&metadata=1&data=1}{→e-stat}
+  令和7年国勢調査＞参考表：不詳補完値＞令和7年国勢調査に関する不詳補完値＞人口等基本集計＞表番号2-3　男女，年齢（5歳階級及び3区分），国籍総数か日本人別人口，平均年齢，年齢中位数及び人口構成比［年齢別］－全国，都道府県，21大都市，特別区，人口50万以上の市
+  (APIの場合は表2-3-1)\\
+  \href{https://www.e-stat.go.jp/stat-search/files?page=1&layout=datalist&toukei=00200521&tstat=000001230925&cycle=0&tclass1=000001230928&tclass2=000001244578&tclass3=000001244579&tclass4val=0&metadata=1&data=1}{→e-stat}
 \item
-  人口動態調査＞人口動態統計・確定数・出生・年次＞2020年　中巻　表番号4　出生数，性・出生順位・母の年齢（５歳階級）・出生月別\\
-  \href{https://www.e-stat.go.jp/stat-search/files?page=1&layout=datalist&toukei=00450011&tstat=000001028897&cycle=7&year=20200&month=0&tclass1=000001053058&tclass2=000001053061&tclass3=000001053064&result_back=1&tclass4val=0}{→e-stat}
+  人口動態調査＞人口動態統計・確定数・出生・年次＞2025年　中巻　表番号4　出生数，性・出生順位・母の年齢（５歳階級）・出生月別\\
+  \href{https://www.e-stat.go.jp/stat-search/files?page=1&layout=datalist&toukei=00450011&tstat=000001028897&cycle=7&year=20250&month=0&tclass1=000001053058&tclass2=000001053061&tclass3=000001053064&result_back=1&tclass4val=0}{→e-stat}
 \end{enumerate}
 \end{frame}
 
 \begin{frame}{データの整理}
-\phantomsection\label{ux30c7ux30fcux30bfux306eux6574ux7406}
+\protect\phantomsection\label{ux30c7ux30fcux30bfux306eux6574ux7406}
 \begin{table}
-\caption{2015年・2020年国勢調査と2020年人口動態調査のデータ}\tabularnewline
+\caption{2020年・2025年国勢調査と2025年人口動態調査のデータ}\tabularnewline
 
 \fontsize{5.0pt}{6.0pt}\selectfont
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr}
 \toprule
-age & 男\_2015 & 女\_2015 & 男\_2020 & 女\_2020 & 出生数\_男 & 出生数\_女 \\ 
+age & 男\_2020 & 女\_2020 & 男\_2025 & 女\_2025 & 出生数\_男 & 出生数\_女 \\ 
 \midrule\addlinespace[2.5pt]
-0～4歳 & 2,563,489 & 2,447,667 & 2,324,576 & 2,216,784 &  &  \\ 
-5～9歳 & 2,725,058 & 2,594,839 & 2,619,882 & 2,494,293 &  &  \\ 
-10～14歳 & 2,878,556 & 2,741,033 & 2,755,578 & 2,620,489 &  &  \\ 
-15～19歳 & 3,113,384 & 2,945,817 & 2,927,618 & 2,778,688 & 3,607 & 3,341 \\ 
-20～24歳 & 3,144,746 & 2,988,284 & 3,233,994 & 3,085,965 & 34,261 & 32,490 \\ 
-25～29歳 & 3,344,195 & 3,211,410 & 3,279,149 & 3,105,002 & 111,748 & 106,056 \\ 
-30～34歳 & 3,753,997 & 3,653,355 & 3,431,250 & 3,282,523 & 155,474 & 147,962 \\ 
-35～39歳 & 4,267,690 & 4,155,316 & 3,805,952 & 3,692,423 & 100,298 & 96,023 \\ 
-40～44歳 & 4,986,232 & 4,864,105 & 4,298,675 & 4,177,569 & 24,479 & 23,420 \\ 
-45～49歳 & 4,416,303 & 4,346,382 & 4,993,896 & 4,874,558 & 846 & 830 \\ 
-50～54歳 & 4,023,896 & 3,996,589 & 4,394,401 & 4,343,678 &  &  \\ 
-55～59歳 & 3,776,904 & 3,815,470 & 3,966,900 & 3,973,232 &  &  \\ 
-60～64歳 & 4,208,760 & 4,341,262 & 3,676,742 & 3,765,650 &  &  \\ 
-65～69歳 & 4,718,369 & 5,028,557 & 3,999,342 & 4,236,932 &  &  \\ 
-70～74歳 & 3,619,673 & 4,151,908 & 4,336,923 & 4,851,627 &  &  \\ 
-75～79歳 & 2,814,373 & 3,524,343 & 3,146,183 & 3,918,442 &  &  \\ 
-80～84歳 & 2,012,729 & 2,997,231 & 2,231,780 & 3,172,005 &  &  \\ 
-85～89歳 & 1,065,789 & 2,077,454 & 1,324,348 & 2,417,712 &  &  \\ 
-90～94歳 & 335,642 & 1,021,417 & 499,112 & 1,311,578 &  &  \\ 
-95～99歳 & 63,556 & 297,111 & 93,447 & 406,861 &  &  \\ 
-100歳以上 & 8,397 & 53,457 & 9,833 & 70,507 &  &  \\ 
+0～4歳 & 2,319,964 & 2,217,741 & 1,875,347 & 1,796,177 &  &  \\ 
+5～9歳 & 2,617,255 & 2,494,895 & 2,330,442 & 2,222,224 &  &  \\ 
+10～14歳 & 2,755,074 & 2,622,369 & 2,625,111 & 2,499,700 &  &  \\ 
+15～19歳 & 2,935,662 & 2,788,641 & 2,833,674 & 2,688,178 & 2,218 & 1,949 \\ 
+20～24歳 & 3,209,795 & 3,089,507 & 3,180,541 & 3,052,421 & 20,351 & 19,303 \\ 
+25～29歳 & 3,250,889 & 3,108,229 & 3,330,331 & 3,172,677 & 89,044 & 84,103 \\ 
+30～34歳 & 3,433,469 & 3,294,332 & 3,273,933 & 3,110,265 & 131,035 & 124,643 \\ 
+35～39歳 & 3,809,542 & 3,701,525 & 3,426,488 & 3,281,887 & 79,593 & 75,733 \\ 
+40～44歳 & 4,302,456 & 4,184,127 & 3,790,372 & 3,686,076 & 21,152 & 20,483 \\ 
+45～49歳 & 4,997,619 & 4,879,925 & 4,268,249 & 4,163,011 & 829 & 815 \\ 
+50～54歳 & 4,405,314 & 4,348,366 & 4,936,032 & 4,852,546 &  &  \\ 
+55～59歳 & 3,980,505 & 3,976,598 & 4,327,094 & 4,312,744 &  &  \\ 
+60～64歳 & 3,686,629 & 3,766,193 & 3,870,118 & 3,924,206 &  &  \\ 
+65～69歳 & 3,999,578 & 4,229,297 & 3,517,016 & 3,689,995 &  &  \\ 
+70～74歳 & 4,334,262 & 4,836,722 & 3,680,320 & 4,085,130 &  &  \\ 
+75～79歳 & 3,144,741 & 3,902,467 & 3,785,421 & 4,567,860 &  &  \\ 
+80～84歳 & 2,231,311 & 3,156,617 & 2,484,496 & 3,497,026 &  &  \\ 
+85～89歳 & 1,328,026 & 2,410,506 & 1,478,333 & 2,530,028 &  &  \\ 
+90～94歳 & 502,726 & 1,310,310 & 617,373 & 1,492,082 &  &  \\ 
+95～99歳 & 94,672 & 406,956 & 128,938 & 490,655 &  &  \\ 
+100歳以上 & 9,767 & 70,910 & 11,898 & 85,042 &  &  \\ 
 \bottomrule
 \end{tabular*}
 \begin{minipage}{\linewidth}
+\vspace{.05em}
 注：母親の年齢が14歳未満や50歳以上の出生は少数なので，それぞれ15歳〜19歳，45歳〜49歳に含めて計算する\\
 \end{minipage}
 \end{table}
 \end{frame}
 
 \begin{frame}{人口ピラミッドの作成}
-\phantomsection\label{ux4ebaux53e3ux30d4ux30e9ux30dfux30c3ux30c9ux306eux4f5cux6210}
-人口構成の変化を視覚的に捉えるため，人口ピラミッドを作成\footnote<.->[frame]{Excelで人口ピラミッドを作成する方法は，\href{https://bellcurve.jp/statistics/blog/15354.html}{統計WEB}が参考になる。}。
+\protect\phantomsection\label{ux4ebaux53e3ux30d4ux30e9ux30dfux30c3ux30c9ux306eux4f5cux6210}
+人口構成の変化を視覚的に捉えるため，人口ピラミッドを作成\footnote<\value{beamerpauses}->[frame]{Excelで人口ピラミッドを作成する方法は，\href{https://bellcurve.jp/statistics/blog/15354.html}{統計WEB}が参考になる。}。
 
-\pandocbounded{\includegraphics[keepaspectratio]{population_estimate_files/figure-beamer/unnamed-chunk-4-1.pdf}}
+\begin{figure}[H]
+
+{\centering \pandocbounded{\includegraphics[keepaspectratio]{population_estimate_files/figure-beamer/unnamed-chunk-4-1.pdf}}
+
+}
+
+\caption{2020年・2025年の人口ピラミッド}
+
+\end{figure}%
 \end{frame}
 
 \begin{frame}{出生率の計算}
-\phantomsection\label{ux51faux751fux7387ux306eux8a08ux7b97}
+\protect\phantomsection\label{ux51faux751fux7387ux306eux8a08ux7b97}
 \begin{itemize}
 \tightlist
 \item
@@ -319,81 +333,81 @@ age & 男\_2015 & 女\_2015 & 男\_2020 & 女\_2020 & 出生数\_男 & 出生数
   \item
     今回の例では，母親の年齢5歳階級別の出生率を用いて計算するので，年齢階級別の出生率を5倍したものを合計すれば合計特殊出生率が求められる。
   \item
-    このデータから計算した2020年の合計特殊出生率: 1.258
+    このデータから計算した2025年の合計特殊出生率: 1.052
   \end{itemize}
 \item
-  生まれてくる子どもの性比(男／女の比率): 1.05
+  生まれてくる子どもの性比(男／女の比率): 1.053
 \end{itemize}
 \end{frame}
 
 \begin{frame}{コーホート変化率法}
-\phantomsection\label{ux30b3ux30fcux30dbux30fcux30c8ux5909ux5316ux7387ux6cd5}
+\protect\phantomsection\label{ux30b3ux30fcux30dbux30fcux30c8ux5909ux5316ux7387ux6cd5}
 同じ期間(この例では5年間)に生まれた人の集団を\textbf{コーホート}という。
 
 \begin{itemize}
 \tightlist
 \item
-  2015年に20～24歳のコーホートは，2020年には25～29歳 になっている。
+  2020年に20～24歳のコーホートは，2025年には25～29歳 になっている。
 \item
-  このコーホートの2015～2020年における\textbf{コーホート変化率}を\(C_{25}\)と書くと
+  このコーホートの2020～2025年における\textbf{コーホート変化率}を\(C_{25}\)と書くと
 \end{itemize}
 
 \begin{center}
 
-$C_{25} =$ 2020年の25～29歳人口÷2015年の20～24歳人口
+$C_{25} =$ 2025年の25～29歳人口÷2020年の20～24歳人口
 
 \end{center}
 
-このコーホート変化率が2020～2025年も変わらないとすれば，2025年にこのコーホートの人口
-(2025年に25～29歳の人口)は，次のようになると予測できる\footnote<.->[frame]{2020年の100歳以上の人は，2015年には95歳以上だから，\(C_{100}\)は2020年の100歳以上の人口を，2015年の95〜99歳の人口と100歳以上の人口との合計で割ったものとなる。また，2025年の100歳以上人口の予測は，2020年の95〜99歳の人口と100歳以上の人口との合計に\(C_{100}\)をかけたものとなる。}。
+このコーホート変化率が2025～2030年も変わらないとすれば，2030年にこのコーホートの人口
+(2030年に25～29歳の人口)は，次のようになると予測できる\footnote<\value{beamerpauses}->[frame]{2025年の100歳以上の人は，2020年には95歳以上だから，\(C_{100}\)は2025年の100歳以上の人口を，2020年の95〜99歳の人口と100歳以上の人口との合計で割ったものとなる。また，2030年の100歳以上人口の予測は，2025年の95〜99歳の人口と100歳以上の人口との合計に\(C_{100}\)をかけたものとなる。}。
 
 \begin{center}
 
-2020年の20～24歳人口×$C_{25}$
+2025年の20～24歳人口×$C_{25}$
 
 \end{center}
 
 \begin{itemize}
 \tightlist
 \item
-  男女別にこの方法で2025年の5歳以上の年齢階級別人口を予測する。
+  男女別にこの方法で2030年の5歳以上の年齢階級別人口を予測する。
 \item
-  2030年以降についても同様の方法で予測できる。
+  2035年以降についても同様の方法で予測できる。
 \end{itemize}
 \end{frame}
 
 \begin{frame}{出生数の予測}
-\phantomsection\label{ux51faux751fux6570ux306eux4e88ux6e2c}
+\protect\phantomsection\label{ux51faux751fux6570ux306eux4e88ux6e2c}
 \begin{itemize}
 \tightlist
 \item
-  2020年における出生数や性比が2025年まで変わらないとすれば，2025年における0～4歳の男女のの人口はそれぞれ。次のようになると予測できる。
+  2025年における出生数や性比が2030年まで変わらないとすれば，2030年における0～4歳の男女の人口はそれぞれ，次のようになると予測できる。
 \end{itemize}
 
 \begin{center}
 
-(2020年の出生数×5)×男が生まれる割合\\
-(2020年の出生数×5)×女が生まれる割合
+(2025年の出生数×5)×男が生まれる割合\\
+(2025年の出生数×5)×女が生まれる割合
 
 \end{center}
 
 \begin{itemize}
 \tightlist
 \item
-  2030年以降については，母親の年齢階級別出生率(母親の年齢階級別出生数／当該年齢階級の女性人口)が一定であるとして，出生数を予測する。\\
+  2035年以降については，母親の年齢階級別出生率(母親の年齢階級別出生数／当該年齢階級の女性人口)が一定であるとして，出生数を予測する。\\
   →出生率が変化しなくても，女性の人口構成が変化によって出生数は変化する。
 \end{itemize}
 \end{frame}
 
 \begin{frame}{Excelでの作業}
-\phantomsection\label{excelux3067ux306eux4f5cux696d}
+\protect\phantomsection\label{excelux3067ux306eux4f5cux696d}
 \begin{figure}[H]
 
 {\centering \pandocbounded{\includegraphics[keepaspectratio]{excel1.pdf}}
 
 }
 
-\caption{2025年人口の予測}
+\caption{2030年人口の予測}
 
 \end{figure}%
 \end{frame}
@@ -405,17 +419,17 @@ $C_{25} =$ 2020年の25～29歳人口÷2015年の20～24歳人口
 
 }
 
-\caption{2030年人口の予測}
+\caption{2035年人口の予測}
 
 \end{figure}%
 \end{frame}
 
 \begin{frame}{将来人口を推定したら}
-\phantomsection\label{ux5c06ux6765ux4ebaux53e3ux3092ux63a8ux5b9aux3057ux305fux3089}
+\protect\phantomsection\label{ux5c06ux6765ux4ebaux53e3ux3092ux63a8ux5b9aux3057ux305fux3089}
 \begin{itemize}
 \tightlist
 \item
-  2025年，2030年の人口ピラミッドを作成しよう。
+  2030年，2035年の人口ピラミッドを作成しよう。
 \item
   人口減少や高齢化にかかわるさまざまな指標を計算してみよう。
 
@@ -437,7 +451,7 @@ $C_{25} =$ 2020年の25～29歳人口÷2015年の20～24歳人口
 \end{frame}
 
 \begin{frame}{参考1：出生数および合計特殊出生率の長期時系列}
-\phantomsection\label{ux53c2ux80031ux51faux751fux6570ux304aux3088ux3073ux5408ux8a08ux7279ux6b8aux51faux751fux7387ux306eux9577ux671fux6642ux7cfbux5217}
+\protect\phantomsection\label{ux53c2ux80031ux51faux751fux6570ux304aux3088ux3073ux5408ux8a08ux7279ux6b8aux51faux751fux7387ux306eux9577ux671fux6642ux7cfbux5217}
 \begin{figure}[H]
 
 {\centering \pandocbounded{\includegraphics[keepaspectratio]{population_estimate_files/figure-beamer/unnamed-chunk-9-1.pdf}}
@@ -450,7 +464,7 @@ $C_{25} =$ 2020年の25～29歳人口÷2015年の20～24歳人口
 \end{frame}
 
 \begin{frame}{参考2：人口ピラミッドの長期変化}
-\phantomsection\label{ux53c2ux80032ux4ebaux53e3ux30d4ux30e9ux30dfux30c3ux30c9ux306eux9577ux671fux5909ux5316}
+\protect\phantomsection\label{ux53c2ux80032ux4ebaux53e3ux30d4ux30e9ux30dfux30c3ux30c9ux306eux9577ux671fux5909ux5316}
 国立社会保障・人口問題研究所による推計
 
 \begin{figure}[H]
