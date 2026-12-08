@@ -19,6 +19,8 @@ showtext_auto()
 
 ## はじめに
 
+
+
 内容と目標
 
 - 2020年と2025年の国勢調査および2025年の人口動態調査の結果を利用して，コーホーと変化率法により2030年以降の人口を推定する。  
@@ -38,8 +40,7 @@ showtext_auto()
 ```{r}
 
 # e-statのappID（public サイトでは環境変数 ESTAT_APP_ID を使用）
-appID <- Sys.getenv("ESTAT_APP_ID", unset = "")
-if (!nzchar(appID)) appID <- "" # ローカル実行時は取得した appID をここに設定
+appID <- Sys.getenv("ESTAT_APP_ID")
 
 # 令和2年国勢調査の不詳補完値（令和7年国勢調査に合わせた遡及集計）表2-3-1
 census_2020 <- estat_getStatsData(
@@ -59,31 +60,70 @@ census_2025 <- estat_getStatsData(
   cdArea = "00000"
 )
 
-# 出生数のAPI（表ID 0003411630）は2024年までなので，2025年はファイルを取得する
-download.file(
-  "https://www.e-stat.go.jp/stat-search/file-download?statInfId=000040503679&fileKind=1",
-  destfile = "vital_2025.csv",
-  mode = "wb"
-) 
+# 人口動態調査
+
+# 2025年確定数（中巻表4）：母の年齢5歳階級別出生数（19歳以下→15～19歳，45歳以上→45～49歳）
+births_japanese_2025 <- tribble(
+  ~mother_age, ~sex, ~value,
+  "15～19歳", "男", 2218,
+  "20～24歳", "男", 20351,
+  "25～29歳", "男", 89044,
+  "30～34歳", "男", 131035,
+  "35～39歳", "男", 79593,
+  "40～44歳", "男", 21152,
+  "45～49歳", "男", 829,
+  "15～19歳", "女", 1949,
+  "20～24歳", "女", 19303,
+  "25～29歳", "女", 84103,
+  "30～34歳", "女", 124643,
+  "35～39歳", "女", 75733,
+  "40～44歳", "女", 20483,
+  "45～49歳", "女", 815
+)
+
+# 別表 出生第5表（全国・母－総数）。14歳以下・50歳以上は隣接階級へ含めた値
+births_foreign_age_2025 <- tribble(
+  ~mother_age, ~value,
+  "15～19歳", 157,
+  "20～24歳", 1906,
+  "25～29歳", 7208,
+  "30～34歳", 8556,
+  "35～39歳", 4268,
+  "40～44歳", 870,
+  "45～49歳", 50
+)
+
+# 別表 出生第2表（性別ごとの合計）
+births_foreign_sex_2025 <- tribble(
+  ~sex, ~value,
+  "男", 11894,
+  "女", 11121
+)
 
 ```
 
-  - 2020年の，男女別・年齢（5歳階級）別人口  
-  令和2年国勢調査＞参考表：不詳補完値＞令和2年国勢調査に関する不詳補完値（遡及集計）＞人口等基本集計＞表番号2-3　男女，年齢（5歳階級及び3区分），国籍総数か日本人別人口，平均年齢，年齢中位数及び人口構成比［年齢別］－全国，都道府県，21大都市，特別区，人口50万以上の市  
-   [→e-stat](https://www.e-stat.go.jp/stat-search/files?page=1&layout=datalist&toukei=00200521&tstat=000001230925&cycle=0&tclass1=000001230928&tclass2=000001230929&tclass3=000001230930&tclass4val=0&metadata=1&data=1)
-  - 2025年の，男女別・年齢（5歳階級）別人口  
-  令和7年国勢調査＞参考表：不詳補完値＞令和7年国勢調査に関する不詳補完値＞人口等基本集計＞表番号2-3　男女，年齢（5歳階級及び3区分），国籍総数か日本人別人口，平均年齢，年齢中位数及び人口構成比［年齢別］－全国，都道府県，21大都市，特別区，人口50万以上の市  
-   [→e-stat](https://www.e-stat.go.jp/stat-search/files?page=1&layout=datalist&toukei=00200521&tstat=000001230925&cycle=0&tclass1=000001230928&tclass2=000001244578&tclass3=000001244579&tclass4val=0&metadata=1&data=1)
-  - 2025年の，母親の年齢（5歳階級）別出生数  
-  人口動態調査＞人口動態統計・確定数・出生・年次＞2025年　中巻　表番号4　出生数，性・出生順位・母の年齢（５歳階級）・出生月別  
-   [→e-stat](https://www.e-stat.go.jp/stat-search/files?page=1&layout=datalist&toukei=00450011&tstat=000001028897&cycle=7&year=20250&month=0&tclass1=000001053058&tclass2=000001053061&tclass3=000001053064&result_back=1&tclass4val=0)
+- 2020年の，男女別・年齢（5歳階級）別人口
+  - 令和2年国勢調査＞参考表：不詳補完値＞令和2年国勢調査に関する不詳補完値（遡及集計）＞人口等基本集計＞表番号2-3-1　男女，年齢（5歳階級），国籍総数か日本人別人口－全国，都道府県，21大都市，特別区，人口50万以上の市  
+  [→e-stat](https://www.e-stat.go.jp/stat-search/database?layout=dataset&statdisp_id=0004031844)
+- 2025年の，男女別・年齢（5歳階級）別人口
+  - 令和7年国勢調査＞参考表：不詳補完値＞令和7年国勢調査に関する不詳補完値＞人口等基本集計＞表番号2-3-1　男女，年齢（5歳階級），国籍総数か日本人別人口－全国，都道府県，21大都市，特別区，人口50万以上の市  
+  [→e-stat](https://www.e-stat.go.jp/stat-search/database?layout=dataset&statdisp_id=0004066158)
+- 2025年の，母親の年齢（5歳階級）別出生数（日本人）
+  - 人口動態調査＞人口動態統計・確定数・出生・年次＞2025年　中巻　表番号4　出生数，性・出生順位・母の年齢（５歳階級）・出生月別  
+  [→e-stat](https://www.e-stat.go.jp/stat-search/files?page=1&layout=dataset&toukei=00450011&tstat=000001028897&cycle=7&year=20250&month=0&tclass1=000001053058&tclass2=000001053061&tclass3=000001053064&stat_infid=000040503679&result_back=1&tclass4val=0)
 
+---
+
+- 2025年の，母親の年齢（5歳階級）別出生数（外国人）  
+  - 人口動態調査＞人口動態統計・確定数・別表・日本における外国人 出生・表番号5　出生数，母の年齢（５歳階級）；母の平均年齢，都道府県（特別区－指定都市再掲）・母の国籍別  
+  [→e-stat](https://www.e-stat.go.jp/stat-search/files?page=1&layout=dataset&toukei=00450011&tstat=000001028897&cycle=7&year=20250&month=0&tclass1=000001053058&tclass2=000001053061&tclass3=000001053071&stat_infid=000040503761&result_back=1&tclass4val=0)
+- 2025年の，外国人出生数（性別）
+  - 人口動態調査＞人口動態統計・確定数・別表・日本における外国人 出生・表番号2　出生数，都道府県（特別区－指定都市再掲）・母の国籍・性・出生月別  
+  [→e-stat](https://www.e-stat.go.jp/stat-search/files?page=1&layout=dataset&toukei=00450011&tstat=000001028897&cycle=7&year=20250&month=0&tclass1=000001053058&tclass2=000001053061&tclass3=000001053071&stat_infid=000040503758&result_back=1&tclass4val=0)
 
 ## データの整理
 
 ```{r}
-
-library(forcats)
 
 norm_age <- function(x) {
   str_replace_all(x, "\u301c|\uff5e", "\uff5e")
@@ -114,64 +154,33 @@ census_wide <- census |>
     values_from = value
   ) 
 
+share_male_foreign <-
+  births_foreign_sex_2025 |> filter(sex == "男") |> pull(value) /
+  sum(births_foreign_sex_2025$value)
 
-vital_txt <- iconv(
-  rawToChar(readBin(
-    "vital_2025.csv",
-    "raw",
-    file.info("vital_2025.csv")$size
-  )),
-  from = "cp932",
-  to = "UTF-8"
-)
-vital_lines <- sub("\r$", "", unlist(strsplit(vital_txt, "\n", fixed = TRUE)))
-
-sex <- NA_character_
-in_total <- FALSE
-vital_rows <- list()
-for (line in vital_lines) {
-  parts <- strsplit(line, ",", fixed = TRUE)[[1]]
-  if (length(parts) == 0 || all(!nzchar(parts))) next
-  label <- parts[[1]]
-  if (label %in% c("男", "女")) {
-    sex <- label
-    in_total <- TRUE
-    next
-  }
-  if (label %in% c("第１子", "第２子", "第３子以上")) {
-    in_total <- FALSE
-    next
-  }
-  if (!in_total || length(parts) < 3) next
-  age <- parts[[2]]
-  if (age %in% c("総　数", "総数", "不　詳", "不詳")) next
-  vital_rows[[length(vital_rows) + 1]] <- tibble(
-    mother_age = age,
-    sex = sex,
-    value = as.numeric(parts[[3]])
-  )
-}
-
-vital <- bind_rows(vital_rows) |>
+births_foreign_2025 <- births_foreign_age_2025 |>
   mutate(
-    mother_age = norm_age(
-      case_when(
-        mother_age == "19歳以下" ~ "15～19歳",
-        mother_age == "45歳以上" ~ "45～49歳",
-        TRUE ~ mother_age
-      )
-    )
-  )
+    mother_age = norm_age(mother_age),
+    `出生数_男2025_外国人` = round(value * share_male_foreign),
+    `出生数_女2025_外国人` = value - round(value * share_male_foreign)
+  ) |>
+  select(mother_age, `出生数_男2025_外国人`, `出生数_女2025_外国人`)
 
-vital_wide <- vital |>
+vital_wide <- births_japanese_2025 |>
+  mutate(mother_age = norm_age(mother_age)) |>
   pivot_wider(
     names_from = sex,
-    names_glue = "出生数_{sex}",
+    names_glue = "出生数_{sex}2025_日本人",
     values_from = value
-  )
+  ) |>
+  left_join(births_foreign_2025, by = "mother_age") |>
+  mutate(
+    `出生数_男2025` = `出生数_男2025_日本人` + `出生数_男2025_外国人`,
+    `出生数_女2025` = `出生数_女2025_日本人` + `出生数_女2025_外国人`
+  ) |>
+  select(mother_age, `出生数_男2025`, `出生数_女2025`)
 
-
-df <-left_join(census_wide, vital_wide, by = c("age" = "mother_age")) 
+df <- left_join(census_wide, vital_wide, by = c("age" = "mother_age")) 
 
 ```
 
@@ -190,7 +199,7 @@ gt(df) |>
     missing_text = ""
   ) |>
   tab_source_note(
-    source_note = "注：母親の年齢が14歳未満や50歳以上の出生は少数なので，それぞれ15歳〜19歳，45歳〜49歳に含めて計算する"
+    source_note = "注：母親の年齢が14歳未満や50歳以上の出生は少数なので，それぞれ15歳〜19歳，45歳〜49歳に含めて計算する。出生数は，日本人と外国人の合計 (外国人の母親の年齢階級別出生数は，外国人の出生全体の男女比を用いて按分したもの)。"
   ) |>
   tab_options(
     table.font.size = px(7),
@@ -250,21 +259,23 @@ plot(pyramid_2020 + pyramid_2025)
 ```{r}
 df <- df |>
   mutate(
-    fertility_rate = (`出生数_男` + `出生数_女`) / `女_2025`
+    fertility_rate = (`出生数_男2025` + `出生数_女2025`) / `女_2025`
   )
 
 total_fertility_rate <- sum(df$fertility_rate, na.rm = TRUE) * 5
 sex_ratio <- 
-  sum(df$`出生数_男`, na.rm = TRUE) /
-  sum(df$`出生数_女`, na.rm = TRUE)
+  sum(df$`出生数_男2025`, na.rm = TRUE) /
+  sum(df$`出生数_女2025`, na.rm = TRUE)
 ```
 
 - 母親の年齢階級別出生率(母親の年齢階級別出生数／当該年齢階級の女性の人口)を求める。
 - 15～49歳までの年齢別出生率を合計した値を**合計特殊出生率**という。
   - 合計特殊出生率は一人の女性が産む子どもの数の平均を近似。
   - 今回の例では，母親の年齢5歳階級別の出生率を用いて計算するので，年齢階級別の出生率を5倍したものを合計すれば合計特殊出生率が求められる。
-  - このデータから計算した2025年の合計特殊出生率: `r round(total_fertility_rate, 3)`
+  - このデータから計算した2025年の合計特殊出生率[^6]: `r round(total_fertility_rate, 3)`
 - 生まれてくる子どもの性比(男／女の比率): `r round(sex_ratio, 3)`
+
+[^6]: 公表されている2025年の合計特殊出生率は1.14。このデータは，出生数，女性の年齢階級別人口ともに外国人が含まれているため，公表値とは一致しない。
 
 ## コーホート変化率法
 
@@ -336,11 +347,11 @@ df <- df |>
 ```{r}
 
 df$男_2030[1] <- round(
-  sum(df$`出生数_男`, na.rm = TRUE) * 5
-  )
+  sum(df$`出生数_男2025`, na.rm = TRUE) * 5
+)
 df$女_2030[1] <- round(
-  sum(df$`出生数_女`, na.rm = TRUE) * 5
-  )
+  sum(df$`出生数_女2025`, na.rm = TRUE) * 5
+)
 
 ```
 

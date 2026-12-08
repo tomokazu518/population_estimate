@@ -6,7 +6,6 @@ format:
     pdf-engine: xelatex
     pdf-engine-opts:
       - -shell-escape
-    keep-tex: true
     include-in-header:
       text: |
         \usetheme{metropolis}

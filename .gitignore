@@ -52,15 +52,16 @@ po/*~
 rsconnect/
 
 *_files
-pyramidDataPP2023J_11.xlsx
-pyramid_census.xlsx
-pyramid_proj.xlsx
-vital_2025.csv
+
 files/
 
 /.quarto/
+
 
 **/*.quarto_ipynb
 
 *~$*
 .DS_Store
+
+*.synctex.gz
+.~*
